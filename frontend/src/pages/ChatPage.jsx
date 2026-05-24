@@ -1,0 +1,75 @@
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import Sidebar from '../components/Sidebar'
+import ChatWindow from '../components/ChatWindow'
+import Analytics from '../components/Analytics'
+import api from '../api'
+
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0D0D12; --s1: #131318; --s2: #18181F; --s3: #1E1E27;
+    --border: rgba(255,255,255,0.06); --border2: rgba(255,255,255,0.11);
+    --text: #ECEAF6; --muted: #6B6980; --muted2: #9896AA;
+    --accent: #6C5CE7; --accent2: #A29BFE; --green: #00B894;
+    --font: 'Nunito', sans-serif;
+  }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+  .shell { display: flex; height: 100vh; }
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .tabs-nav { display: flex; background: var(--s1); border-bottom: 1px solid var(--border); }
+  .tn { padding: 14px 22px; background: none; border: none; color: var(--muted2); font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; position: relative; transition: color .15s; }
+  .tn:hover { color: var(--text); }
+  .tn.active { color: var(--text); font-weight: 600; }
+  .tn.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--accent2); }
+`
+
+export default function ChatPage() {
+  const navigate = useNavigate()
+  const [tab, setTab] = useState('chat')
+  const [users, setUsers] = useState([])
+  const [selectedUser, setSelectedUser] = useState(null)
+  const me = JSON.parse(localStorage.getItem('user') || '{}')
+
+  useEffect(() => {
+    api.get('/api/users/')
+      .then(res => setUsers(res.data))
+      .catch(() => {
+        localStorage.clear()
+        navigate('/login')
+      })
+  }, [])
+
+  const logout = () => {
+    localStorage.clear()
+    navigate('/login')
+  }
+
+  return (
+    <>
+      <style>{css}</style>
+      <div className="shell">
+        <Sidebar
+          me={me}
+          users={users}
+          selectedUser={selectedUser}
+          onSelect={u => { setSelectedUser(u); setTab('chat') }}
+          onLogout={logout}
+        />
+        <div className="main">
+          <div className="tabs-nav">
+            <button className={`tn ${tab === 'chat' ? 'active' : ''}`}
+              onClick={() => setTab('chat')}>Повідомлення</button>
+            <button className={`tn ${tab === 'analytics' ? 'active' : ''}`}
+              onClick={() => setTab('analytics')}>Аналітика</button>
+          </div>
+          {tab === 'analytics'
+            ? <Analytics me={me} />
+            : <ChatWindow me={me} selectedUser={selectedUser} />
+          }
+        </div>
+      </div>
+    </>
+  )
+}
