@@ -152,7 +152,6 @@ export default function ChatWindow({ me, selectedUser }) {
         </div>
       </div>
 
-      {/* Модальне вікно профілю користувача */}
       {showProfile && (
         <div className="modal-overlay" onClick={() => setShowProfile(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
@@ -175,7 +174,7 @@ export default function ChatWindow({ me, selectedUser }) {
             {(selectedUser.group || selectedUser.subject) && (
               <div className="profile-info-row">
                 <span className="profile-label">
-                  {selectedUser.role === 'student' ? 'Навчальна група' : 'Кафедра / Предмет'}
+                  {selectedUser.role === 'student' ? 'Навчальна група' : 'Кафедра'}
                 </span>
                 <span className="profile-value">
                   {selectedUser.group || selectedUser.subject}
