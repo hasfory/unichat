@@ -27,10 +27,8 @@ const css = `
   .field input:focus, .field select:focus { border-color: var(--accent); }
   .field input::placeholder { color: var(--muted); }
   .field select option { background: var(--s3); }
-  
   .field input.has-error, .field select.has-error { border-color: var(--red); }
   .field-error-text { color: var(--red); font-size: 11px; margin-top: 5px; font-weight: 500; }
-  
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .btn { width: 100%; padding: 13px; background: var(--accent); border: none; border-radius: 12px; color: #fff; font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; transition: all .18s; margin-top: 4px; }
   .btn:hover { background: var(--accent2); transform: translateY(-1px); }
@@ -61,9 +59,8 @@ export default function LoginPage() {
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState({})
-
   const [form, setForm] = useState({
-    full_name: '', email: '', password: '', group: '', role: 'student', subject: ''
+    full_name: '', email: '', password: '', group: '', role: 'student'
   })
 
   const set = (k, v) => {
@@ -77,7 +74,6 @@ export default function LoginPage() {
     if (!form.email.trim()) newErrors.email = 'Пошта обовʼязкова'
     else if (!form.email.includes('@')) newErrors.email = 'Невірний формат пошти'
     if (!form.password) newErrors.password = 'Введіть пароль'
-    
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -85,15 +81,23 @@ export default function LoginPage() {
   const validateRegister = () => {
     const newErrors = {}
     if (!form.full_name.trim()) newErrors.full_name = 'ПІБ обовʼязково'
-    else if (form.full_name.trim().split(' ').length < 2) newErrors.full_name = 'Введіть Прізвище та Імʼя'
+    else if (form.full_name.trim().split(' ').length < 2) newErrors.full_name = 'Введіть ПІБ'
 
     if (!form.email.trim()) newErrors.email = 'Пошта обовʼязкова'
     else if (!form.email.includes('@')) newErrors.email = 'Невірний формат пошти'
 
     if (!form.group.trim()) newErrors.group = 'Група обовʼязкова'
     
-    if (!form.password) newErrors.password = 'Пароль обовʼязковий'
-    else if (form.password.length < 4) newErrors.password = 'Мінімум 4 символи'
+    if (!form.password) {
+      newErrors.password = 'Пароль обовʼязковий';
+    } else if (
+      form.password.length < 6 || 
+      !/[a-zA-Z]/.test(form.password) || 
+      !/\d/.test(form.password) || 
+      !/[!%,]/.test(form.password)
+    ) {
+      newErrors.password = 'Має бути мінімум 6 символів, латинська літера, цифра та спецсимвол (!, %, ,)';
+    }
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
@@ -101,7 +105,6 @@ export default function LoginPage() {
 
   const doLogin = async () => {
     if (!validateLogin()) return
-    
     setServerError(''); setLoading(true)
     try {
       const res = await api.post('/api/auth/login/', {
@@ -121,7 +124,6 @@ export default function LoginPage() {
 
   const doRegister = async () => {
     if (!validateRegister()) return
-
     setServerError(''); setLoading(true)
     try {
       const res = await api.post('/api/auth/register/', form)
@@ -133,10 +135,10 @@ export default function LoginPage() {
       const serverErrs = e.response?.data
       if (serverErrs) {
         if (serverErrs.email) {
-            setErrors(prev => ({ ...prev, email: 'Ця пошта вже зареєстрована' }))
+          setErrors(prev => ({ ...prev, email: 'Ця пошта вже зареєстрована' }))
         } else {
-            const first = Object.values(serverErrs)[0]
-            setServerError(Array.isArray(first) ? first[0] : first)
+          const first = Object.values(serverErrs)[0]
+          setServerError(Array.isArray(first) ? first[0] : first)
         }
       } else {
         setServerError('Помилка зʼєднання з сервером')
@@ -152,7 +154,7 @@ export default function LoginPage() {
       <div className="wrap">
         <div className="card">
           <div className="brand">Uni<span>Chat</span></div>
-          <div className="sub">Система обміну службової інформації</div>
+          <div className="sub">Платформа для університетського спілкування</div>
 
           <div className="tabs">
             <button className={`tab ${tab === 'login' ? 'active' : ''}`}
@@ -165,82 +167,35 @@ export default function LoginPage() {
 
           {tab === 'login' ? (
             <>
-              <InputField 
-                label="Електронна пошта" 
-                value={form.email} 
-                error={errors.email} 
-                onChange={e => set('email', e.target.value)} 
-                placeholder="your@email.com" 
-                onEnter={doLogin} 
-              />
-              <InputField 
-                label="Пароль" 
-                type="password" 
-                value={form.password} 
-                error={errors.password} 
-                onChange={e => set('password', e.target.value)} 
-                placeholder="Введіть пароль" 
-                onEnter={doLogin} 
-              />
-              
+              <InputField label="Електронна пошта" value={form.email} error={errors.email} onChange={e => set('email', e.target.value)} placeholder="your@email.com" onEnter={doLogin} />
+              <InputField label="Пароль" type="password" value={form.password} error={errors.password} onChange={e => set('password', e.target.value)} placeholder="Введіть пароль" onEnter={doLogin} />
               <button className="btn" onClick={doLogin} disabled={loading}>
                 {loading ? 'Завантаження...' : 'Увійти'}
               </button>
-              <div className="hint">
-                Немає акаунту? <span onClick={() => { setTab('reg'); setErrors({}) }}>Зареєструватись</span>
-              </div>
+              <div className="hint">Немає акаунту? <span onClick={() => { setTab('reg'); setErrors({}) }}>Зареєструватись</span></div>
             </>
           ) : (
             <>
-              <InputField 
-                label="ПІБ" 
-                value={form.full_name} 
-                error={errors.full_name} 
-                onChange={e => set('full_name', e.target.value)} 
-                placeholder="Коваль Олена Іванівна" 
-              />
-              <InputField 
-                label="Електронна пошта" 
-                value={form.email} 
-                error={errors.email} 
-                onChange={e => set('email', e.target.value)} 
-                placeholder="your@email.com" 
-              />
-              
+              <InputField label="ПІБ" value={form.full_name} error={errors.full_name} onChange={e => set('full_name', e.target.value)} placeholder="Коваль Олена Іванівна" />
+              <InputField label="Електронна пошта" value={form.email} error={errors.email} onChange={e => set('email', e.target.value)} placeholder="your@email.com" />
               <div className="row2">
-             <div className="field">
-         <label>{form.role === 'student' ? 'Група' : 'Кафедра'}</label>
-    <input
-      placeholder={form.role === 'student' ? 'ТК-31' : 'Кафедра теоретичної кібернетики'}
-      value={form.group}
-      onChange={e => set('group', e.target.value)}
-    />
-  </div>
-  <div className="field">
-    <label>Роль</label>
-    <select value={form.role} onChange={e => set('role', e.target.value)}>
-      <option value="student">Студент</option>
-      <option value="teacher">Викладач</option>
-    </select>
-  </div>
-</div>
-
-              
-              <InputField 
-                label="Пароль" 
-                type="password" 
-                value={form.password} 
-                error={errors.password} 
-                onChange={e => set('password', e.target.value)} 
-                placeholder="Мінімум 4 символи" 
-              />
-
+                <div className="field">
+                  <label>{form.role === 'student' ? 'Група' : 'Кафедра'}</label>
+                  <input placeholder={form.role === 'student' ? 'ТК-31' : 'Кафедра теоретичної кібернетики'} value={form.group} onChange={e => set('group', e.target.value)} />
+                </div>
+                <div className="field">
+                  <label>Роль</label>
+                  <select value={form.role} onChange={e => set('role', e.target.value)}>
+                    <option value="student">Студент</option>
+                    <option value="teacher">Викладач</option>
+                  </select>
+                </div>
+              </div>
+              <InputField label="Пароль" type="password" value={form.password} error={errors.password} onChange={e => set('password', e.target.value)} placeholder="Qwerty123!" />
               <button className="btn" onClick={doRegister} disabled={loading}>
                 {loading ? 'Завантаження...' : 'Створити акаунт'}
               </button>
-              <div className="hint">
-                Вже є акаунт? <span onClick={() => { setTab('login'); setErrors({}) }}>Увійти</span>
-              </div>
+              <div className="hint">Вже є акаунт? <span onClick={() => { setTab('login'); setErrors({}) }}>Увійти</span></div>
             </>
           )}
         </div>

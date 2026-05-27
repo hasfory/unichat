@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import ChatWindow from '../components/ChatWindow'
+import GroupChatWindow from '../components/GroupChatWindow'
 import Analytics from '../components/Analytics'
 import api from '../api'
 
@@ -23,6 +24,8 @@ const css = `
   .tn:hover { color: var(--text); }
   .tn.active { color: var(--text); font-weight: 600; }
   .tn.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--accent2); }
+  .no-chat { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--muted); }
+  .no-chat-icon { font-size: 38px; opacity: .25; }
 `
 
 export default function ChatPage() {
@@ -30,20 +33,38 @@ export default function ChatPage() {
   const [tab, setTab] = useState('chat')
   const [users, setUsers] = useState([])
   const [selectedUser, setSelectedUser] = useState(null)
+  const [selectedGroup, setSelectedGroup] = useState(null)
   const me = JSON.parse(localStorage.getItem('user') || '{}')
 
   useEffect(() => {
     api.get('/api/users/')
       .then(res => setUsers(res.data))
-      .catch(() => {
-        localStorage.clear()
-        navigate('/login')
-      })
+      .catch(() => { localStorage.clear(); navigate('/login') })
   }, [])
 
-  const logout = () => {
-    localStorage.clear()
-    navigate('/login')
+  const logout = () => { localStorage.clear(); navigate('/login') }
+
+  const handleSelectUser = (u) => {
+    setSelectedUser(u)
+    setSelectedGroup(null)
+    setTab('chat')
+  }
+
+  const handleSelectGroup = (g) => {
+    setSelectedGroup(g)
+    setSelectedUser(null)
+    setTab('chat')
+  }
+
+  const renderChat = () => {
+    if (selectedGroup) return <GroupChatWindow me={me} group={selectedGroup} />
+    if (selectedUser) return <ChatWindow me={me} selectedUser={selectedUser} />
+    return (
+      <div className="no-chat">
+        <div className="no-chat-icon">💬</div>
+        <div>Оберіть контакт або груповий чат</div>
+      </div>
+    )
   }
 
   return (
@@ -54,20 +75,21 @@ export default function ChatPage() {
           me={me}
           users={users}
           selectedUser={selectedUser}
-          onSelect={u => { setSelectedUser(u); setTab('chat') }}
+          selectedGroup={selectedGroup}
+          onSelect={handleSelectUser}
+          onSelectGroup={handleSelectGroup}
           onLogout={logout}
         />
         <div className="main">
           <div className="tabs-nav">
-            <button className={`tn ${tab === 'chat' ? 'active' : ''}`}
-              onClick={() => setTab('chat')}>Повідомлення</button>
-            <button className={`tn ${tab === 'analytics' ? 'active' : ''}`}
-              onClick={() => setTab('analytics')}>Аналітика</button>
+            <button className={`tn ${tab === 'chat' ? 'active' : ''}`} onClick={() => setTab('chat')}>
+              Повідомлення
+            </button>
+            <button className={`tn ${tab === 'analytics' ? 'active' : ''}`} onClick={() => setTab('analytics')}>
+              Аналітика
+            </button>
           </div>
-          {tab === 'analytics'
-            ? <Analytics me={me} />
-            : <ChatWindow me={me} selectedUser={selectedUser} />
-          }
+          {tab === 'analytics' ? <Analytics me={me} /> : renderChat()}
         </div>
       </div>
     </>
