@@ -3,8 +3,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.db.models import Q
 from .serializers import RegisterSerializer, UserSerializer
 from .models import User
+from chat.models import Message
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
@@ -57,3 +59,28 @@ class UsersListView(generics.ListAPIView):
 
     def get_queryset(self):
         return User.objects.exclude(id=self.request.user.id)
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        serializer = self.get_serializer(queryset, many=True)
+        data = serializer.data
+
+        me = request.user
+
+        for item in data:
+            u_id = item['id']
+            
+            last_msg = Message.objects.filter(
+                Q(sender_id=me.id, receiver_id=u_id) | Q(sender_id=u_id, receiver_id=me.id)
+            ).order_by('-created_at').first()
+
+            unread_count = Message.objects.filter(
+                sender_id=u_id, receiver_id=me.id, is_read=False
+            ).count()
+
+            item['last_msg_time'] = last_msg.created_at.isoformat() if last_msg else ''
+            item['unread_count'] = unread_count
+
+        data.sort(key=lambda x: x['last_msg_time'], reverse=True)
+
+        return Response(data)

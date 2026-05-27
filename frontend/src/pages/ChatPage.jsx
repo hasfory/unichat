@@ -37,10 +37,15 @@ export default function ChatPage() {
   const me = JSON.parse(localStorage.getItem('user') || '{}')
 
   useEffect(() => {
-    api.get('/api/users/')
-      .then(res => setUsers(res.data))
-      .catch(() => { localStorage.clear(); navigate('/login') })
-  }, [])
+    const loadUsers = () => {
+      api.get('/api/users/')
+        .then(res => setUsers(res.data))
+        .catch(() => { localStorage.clear(); navigate('/login') })
+    }
+    loadUsers()
+    const interval = setInterval(loadUsers, 3000)
+    return () => clearInterval(interval)
+  }, [navigate])
 
   const logout = () => { localStorage.clear(); navigate('/login') }
 
@@ -48,6 +53,10 @@ export default function ChatPage() {
     setSelectedUser(u)
     setSelectedGroup(null)
     setTab('chat')
+
+    setUsers(prevUsers => 
+      prevUsers.map(user => user.id === u.id ? { ...user, unread_count: 0 } : user)
+    )
   }
 
   const handleSelectGroup = (g) => {

@@ -10,17 +10,14 @@ function colorFor(id) { return COLORS[id % COLORS.length] }
 
 const css = `
   .chat-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  
-  /* Хедер чату зроблено клікабельним */
   .chat-head { padding: 14px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--s1); cursor: pointer; transition: background .15s; }
   .chat-head:hover { background: var(--s2); }
   .ch-name { font-size: 15px; font-weight: 600; }
-  .ch-sub { font-size: 12px; color: var(--muted2); margin-top: 1px; }
+  .ch-sub { font-size: 12px; color: var(--muted2); margin-top: 1px; transition: color .2s; }
   
   .info-btn { margin-left: auto; background: var(--s3); border: 1px solid var(--border); color: var(--text); padding: 7px 14px; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 600; font-family: var(--font); transition: all .15s; pointer-events: none; }
   .chat-head:hover .info-btn { background: var(--border2); }
 
-  /* CSS для модального вікна профілю */
   .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 100; }
   .modal { background: var(--s1); border: 1px solid var(--border2); border-radius: 20px; padding: 32px; width: 360px; display: flex; flex-direction: column; position: relative; }
   .close-btn { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 26px; line-height: 1; transition: color .15s; }
@@ -34,7 +31,6 @@ const css = `
   .profile-label { font-size: 11px; color: var(--muted2); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
   .profile-value { font-size: 14px; color: var(--text); font-weight: 500; }
 
-  /* Чат повідомлення */
   .msgs { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 3px; }
   .msgs::-webkit-scrollbar { width: 4px; }
   .msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
@@ -60,7 +56,8 @@ const css = `
 export default function ChatWindow({ me, selectedUser }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
-  const [showProfile, setShowProfile] = useState(false) // Стан для модалки профілю
+  const [showProfile, setShowProfile] = useState(false)
+  const [prediction, setPrediction] = useState('')
   const endRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -82,6 +79,17 @@ export default function ChatWindow({ me, selectedUser }) {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
+  useEffect(() => {
+    if (selectedUser.role === 'teacher') {
+      setPrediction('ШІ прогнозує час відповіді...')
+      api.get(`/api/analytics/predict/${selectedUser.id}/?length=50`)
+        .then(r => setPrediction(r.data.text))
+        .catch(() => setPrediction('Викладач'))
+    } else {
+      setPrediction('Студент')
+    }
+  }, [selectedUser.id])
+
   const send = async () => {
     if (!input.trim()) return
     const text = input.trim()
@@ -95,16 +103,14 @@ export default function ChatWindow({ me, selectedUser }) {
     <>
       <style>{css}</style>
       <div className="chat-wrap">
-        
-        {/* Клікабельний хедер */}
         <div className="chat-head" onClick={() => setShowProfile(true)}>
           <div className="mav" style={{ background: colorFor(selectedUser.id), width: 40, height: 40, fontSize: 13 }}>
             {initials(selectedUser.full_name)}
           </div>
           <div>
             <div className="ch-name">{selectedUser.full_name}</div>
-            <div className="ch-sub">
-              {selectedUser.role === 'student' ? 'Студент' : 'Викладач'}
+            <div className="ch-sub" style={{ color: prediction.includes('Прогноз') ? 'var(--accent2)' : 'var(--muted2)' }}>
+              {prediction}
             </div>
           </div>
           <button className="info-btn">Профіль</button>
@@ -116,17 +122,11 @@ export default function ChatWindow({ me, selectedUser }) {
             return (
               <div key={msg.id} className={`mw ${isOwn ? 'own' : 'other'}`}>
                 <div className="mrow">
-                  {!isOwn && (
-                    <div className="mav" style={{ background: colorFor(msg.sender.id) }}>
-                      {initials(msg.sender.full_name)}
-                    </div>
-                  )}
+                  {!isOwn && <div className="mav" style={{ background: colorFor(msg.sender.id) }}>{initials(msg.sender.full_name)}</div>}
                   <div className={`bubble ${isOwn ? 'own' : 'other'}`}>{msg.text}</div>
                 </div>
                 <div className="mtime">
-                  {new Date(msg.created_at).toLocaleTimeString('uk-UA', {
-                    hour: '2-digit', minute: '2-digit'
-                  })}
+                  {new Date(msg.created_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
             )
@@ -135,18 +135,14 @@ export default function ChatWindow({ me, selectedUser }) {
         </div>
 
         <div className="inp-wrap">
-          <textarea
-            ref={inputRef}
-            className="msg-inp"
-            placeholder={`Написати ${selectedUser.full_name.split(' ')[0]}...`}
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault(); send()
-              }
-            }}
-            rows={1}
+          <textarea 
+            ref={inputRef} 
+            className="msg-inp" 
+            placeholder={`Написати ${selectedUser.full_name.split(' ')[0]}...`} 
+            value={input} 
+            onChange={e => setInput(e.target.value)} 
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} 
+            rows={1} 
           />
           <button className="send-btn" onClick={send}>↑</button>
         </div>
@@ -156,32 +152,19 @@ export default function ChatWindow({ me, selectedUser }) {
         <div className="modal-overlay" onClick={() => setShowProfile(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <button className="close-btn" onClick={() => setShowProfile(false)}>×</button>
-            
-            <div className="profile-avatar" style={{ background: colorFor(selectedUser.id) }}>
-              {initials(selectedUser.full_name)}
-            </div>
-            
+            <div className="profile-avatar" style={{ background: colorFor(selectedUser.id) }}>{initials(selectedUser.full_name)}</div>
             <div className="profile-name">{selectedUser.full_name}</div>
-            <div className="profile-role">
-              {selectedUser.role === 'student' ? 'Студент' : 'Викладач'}
-            </div>
-
+            <div className="profile-role">{selectedUser.role === 'student' ? 'Студент' : 'Викладач'}</div>
             <div className="profile-info-row">
               <span className="profile-label">Електронна пошта</span>
               <span className="profile-value">{selectedUser.email}</span>
             </div>
-
             {(selectedUser.group || selectedUser.subject) && (
               <div className="profile-info-row">
-                <span className="profile-label">
-                  {selectedUser.role === 'student' ? 'Навчальна група' : 'Кафедра'}
-                </span>
-                <span className="profile-value">
-                  {selectedUser.group || selectedUser.subject}
-                </span>
+                <span className="profile-label">{selectedUser.role === 'student' ? 'Навчальна група' : 'Кафедра'}</span>
+                <span className="profile-value">{selectedUser.group || selectedUser.subject}</span>
               </div>
             )}
-            
           </div>
         </div>
       )}

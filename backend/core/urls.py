@@ -5,6 +5,7 @@ from users.views import RegisterView, LoginView, MeView, UsersListView
 from chat.views import ConversationView, GroupChatListView, GroupMessageView
 from analytics.views import TeacherRatingView, ActivityView, MyStatsView
 from chat.views import GroupChatListView, GroupMessageView
+from analytics.views import TeacherRatingView, ActivityView, MyStatsView, PredictResponseTimeView
  
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -19,5 +20,6 @@ urlpatterns = [
     path('api/analytics/teachers/', TeacherRatingView.as_view()),
     path('api/analytics/activity/', ActivityView.as_view()),
     path('api/analytics/me/', MyStatsView.as_view()),
+    path('api/analytics/predict/<int:teacher_id>/', PredictResponseTimeView.as_view()),
 ]
 

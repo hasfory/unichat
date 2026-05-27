@@ -33,6 +33,9 @@ const css = `
   .ci-sub { font-size: 11px; color: var(--muted2); margin-top: 1px; }
   .dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; flex-shrink: 0; }
   .gav { width: 36px; height: 36px; border-radius: 10px; background: var(--s3); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  
+  /* СТИЛЬ ДЛЯ БЕЙДЖА НЕПРОЧИТАНИХ ПОВІДОМЛЕНЬ */
+  .unread-badge { background: #ff4757; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; margin-left: auto; display: flex; align-items: center; justify-content: center; min-width: 18px; line-height: 1; }
 
   /* MODAL */
   .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 100; }
@@ -165,6 +168,11 @@ export default function Sidebar({ me, users, selectedUser, selectedGroup, onSele
         <div className="ci-name">{u.full_name?.split(' ').slice(0, 2).join(' ')}</div>
         <div className="ci-sub">{u.subject || u.group}</div>
       </div>
+      
+      {/* ЛОГІКА ВІДОБРАЖЕННЯ БЕЙДЖА */}
+      {u.unread_count > 0 && (
+        <div className="unread-badge">{u.unread_count}</div>
+      )}
     </div>
   )
 
